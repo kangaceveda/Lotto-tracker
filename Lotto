@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PCSO Lotto Outlet Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff; --bg2: #f5f5f3; --bg3: #efefec;
+    --text: #1a1a18; --text2: #6b6b67; --text3: #a0a09b;
+    --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+    --green: #3B6D11; --green-bg: #EAF3DE;
+    --red: #A32D2D; --red-bg: #FCEBEB;
+    --blue: #185FA5; --blue-bg: #E6F1FB;
+    --amber: #854F0B; --amber-bg: #FAEEDA;
+    --radius: 8px; --radius-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a; --bg2: #252523; --bg3: #2e2e2b;
+      --text: #f0f0ec; --text2: #9a9a94; --text3: #6a6a64;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+      --green: #97C459; --green-bg: #173404;
+      --red: #F09595; --red-bg: #501313;
+      --blue: #85B7EB; --blue-bg: #042C53;
+      --amber: #EF9F27; --amber-bg: #412402;
+    }
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg3); color: var(--text); min-height: 100vh; }
+
+  .app-header { background: var(--bg); border-bottom: 0.5px solid var(--border); padding: 0 1.5rem; position: sticky; top: 0; z-index: 100; display: flex; align-items: center; gap: 1rem; }
+  .app-logo { display: flex; align-items: center; gap: 10px; padding: 14px 0; border-right: 0.5px solid var(--border); padding-right: 1rem; margin-right: .5rem; flex-shrink: 0; }
+  .app-logo .icon { width: 32px; height: 32px; background: var(--text); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .app-logo .icon svg { width: 18px; height: 18px; fill: var(--bg); }
+  .app-logo span { font-size: 15px; font-weight: 600; color: var(--text); white-space: nowrap; }
+  .app-logo small { display: block; font-size: 11px; font-weight: 400; color: var(--text2); }
+  .nav { display: flex; gap: 2px; overflow-x: auto; flex: 1; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav button { padding: 6px 14px; border-radius: 20px; border: none; background: transparent; color: var(--text2); font-size: 13px; cursor: pointer; white-space: nowrap; transition: all .15s; }
+  .nav button.active { background: var(--text); color: var(--bg); }
+  .nav button:hover:not(.active) { background: var(--bg2); color: var(--text); }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 1.5rem 1rem; }
+  .section { display: none; } .section.active { display: block; }
+
+  .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 1.25rem; }
+  .metric { background: var(--bg2); border-radius: var(--radius); padding: 13px 14px; }
+  .metric .lbl { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 5px; }
+  .metric .val { font-size: 20px; font-weight: 600; color: var(--text); }
+  .metric .sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .metric.green .val { color: var(--green); }
+  .metric.red .val { color: var(--red); }
+  .metric.blue .val { color: var(--blue); }
+  .metric.amber .val { color: var(--amber); }
+
+  .card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.1rem 1.2rem; margin-bottom: 1rem; }
+  .card h3 { font-size: 13px; font-weight: 500; color: var(--text2); margin-bottom: .9rem; }
+
+  .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 10px; }
+  .fg { display: flex; flex-direction: column; gap: 5px; }
+  .fg label { font-size: 12px; color: var(--text2); font-weight: 500; }
+  .fg input, .fg select { border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 8px 11px; font-size: 13px; background: var(--bg); color: var(--text); transition: border-color .15s; }
+  .fg input:focus, .fg select:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(24,95,165,.12); }
+  .divider { border: none; border-top: 0.5px solid var(--border); margin: 1rem 0; }
+
+  .btn-p { background: var(--text); color: var(--bg); border: none; border-radius: var(--radius); padding: 9px 20px; font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity .15s; }
+  .btn-p:hover { opacity: .82; }
+  .btn-s { padding: 6px 12px; font-size: 12px; border: 0.5px solid var(--border2); border-radius: var(--radius); background: transparent; color: var(--text2); cursor: pointer; transition: background .15s; }
+  .btn-s:hover { background: var(--bg2); color: var(--text); }
+  .btn-d { color: var(--red) !important; border-color: var(--red) !important; }
+  .btn-export { background: var(--blue-bg); color: var(--blue); border: 0.5px solid var(--blue); border-radius: var(--radius); padding: 7px 14px; font-size: 12px; font-weight: 600; cursor: pointer; transition: opacity .15s; }
+  .btn-export:hover { opacity: .8; }
+
+  .ptab { display: inline-block; padding: 5px 12px; border-radius: 16px; border: 0.5px solid var(--border2); background: transparent; color: var(--text2); font-size: 12px; cursor: pointer; margin-right: 5px; margin-bottom: 8px; }
+  .ptab.active { background: var(--bg2); color: var(--text); border-color: var(--border2); font-weight: 500; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 8px 10px; font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; border-bottom: 0.5px solid var(--border); background: var(--bg2); }
+  td { padding: 9px 10px; border-bottom: 0.5px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg2); }
+  .tbl-wrap { overflow-x: auto; }
+
+  .pos { color: var(--green); font-weight: 500; }
+  .neg { color: var(--red); font-weight: 500; }
+  .empty { text-align: center; padding: 2.5rem; color: var(--text3); font-size: 13px; }
+  .srow { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 0.5px solid var(--border); font-size: 13px; }
+  .srow:last-child { border-bottom: none; }
+  .srow .sl { color: var(--text2); }
+
+  .chart-wrap { position: relative; height: 210px; }
+
+  .progress-bg { background: var(--bg2); border-radius: 4px; height: 8px; overflow: hidden; margin: 6px 0 2px; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width .4s; }
+  .progress-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--text3); }
+
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .badge-green { background: var(--green-bg); color: var(--green); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber); }
+  .badge-red { background: var(--red-bg); color: var(--red); }
+
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: var(--radius); font-size: 13px; font-weight: 500; opacity: 0; pointer-events: none; z-index: 9999; transition: opacity .3s, transform .3s; transform: translateY(8px); }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+  .preview-net { font-size: 24px; font-weight: 600; }
+
+  @media (max-width: 600px) {
+    .app-logo small { display: none; }
+    .container { padding: 1rem .75rem; }
+    .metric .val { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<header class="app-header">
+  <div class="app-logo">
+    <div class="icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>
+    </div>
+    <div>
+      <span>Lotto Outlet Tracker</span>
+      <small>PCSO Daily Sales &amp; Remittance</small>
+    </div>
+  </div>
+  <nav class="nav">
+    <button class="active" onclick="tab('log')">Log Report</button>
+    <button onclick="tab('dashboard')">Dashboard</button>
+    <button onclick="tab('history')">History</button>
+    <button onclick="tab('deposits')">Deposits</button>
+    <button onclick="tab('remittance')">Remittance</button>
+    <button onclick="tab('quota')">Quota</button>
+  </nav>
+</header>
+
+<div class="container">
+
+  <!-- LOG REPORT -->
+  <div class="section active" id="tab-log">
+    <div class="card">
+      <h3>Enter daily machine report</h3>
+      <div class="form-row">
+        <div class="fg"><label>Date</label><input type="date" id="r-date"></div>
+        <div class="fg"><label>Gross Sales (₱)</label><input type="number" id="r-sales" placeholder="0.00" step="0.01" oninput="preview()"></div>
+        <div class="fg"><label>Total Payout (₱)</label><input type="number" id="r-payout" placeholder="0.00" step="0.01" oninput="preview()"></div>
+      </div>
+      <div class="form-row">
+        <div class="fg"><label>STL Sales (₱)</label><input type="number" id="r-stl" placeholder="0.00" step="0.01" oninput="preview()"></div>
+        <div class="fg"><label>STL Payout (₱)</label><input type="number" id="r-stlp" placeholder="0.00" step="0.01" oninput="preview()"></div>
+        <div class="fg"><label>Commission / Discount (₱)</label><input type="number" id="r-comm" placeholder="0.00" step="0.01" oninput="preview()"></div>
+      </div>
+      <div class="form-row">
+        <div class="fg"><label>Other Deductions (₱)</label><input type="number" id="r-other" placeholder="0.00" step="0.01" oninput="preview()"></div>
+        <div class="fg"><label>Notes (optional)</label><input type="text" id="r-notes" placeholder="e.g. Holiday, machine issue..."></div>
+      </div>
+      <hr class="divider">
+      <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:12px;color:var(--text2);margin-bottom:3px;">Net sales (preview)</div>
+          <div class="preview-net" id="prev-net">₱0.00</div>
+        </div>
+        <button class="btn-p" onclick="saveReport()">Save Report</button>
+      </div>
+    </div>
+
+    <!-- Today quick summary -->
+    <div id="today-summary"></div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="section" id="tab-dashboard">
+    <div style="margin-bottom:.75rem;">
+      <button class="ptab active" onclick="period('today',this)">Today</button>
+      <button class="ptab" onclick="period('week',this)">This Week</button>
+      <button class="ptab" onclick="period('month',this)">This Month</button>
+      <button class="ptab" onclick="period('all',this)">All Time</button>
+    </div>
+    <div class="metric-grid" id="d-metrics"></div>
+    <div class="two-col">
+      <div class="card"><h3>Sales breakdown</h3><div id="d-breakdown"></div></div>
+      <div class="card"><h3>Recent deposits</h3><div id="d-deps"></div></div>
+    </div>
+    <div class="card">
+      <h3>Daily net sales — last 14 days</h3>
+      <div class="chart-wrap"><canvas id="salesChart" role="img" aria-label="Bar chart of daily net sales last 14 days">Net sales last 14 days.</canvas></div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="section" id="tab-history">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:9px;">
+      <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
+        <input type="month" id="h-filter" style="border:0.5px solid var(--border2);border-radius:var(--radius);padding:7px 10px;font-size:13px;background:var(--bg);color:var(--text);">
+        <button class="btn-s" onclick="loadHistory()">Filter</button>
+        <button class="btn-s" onclick="document.getElementById('h-filter').value='';loadHistory()">Clear</button>
+        <button class="btn-export" onclick="exportCSV('reports')">⬇ Export CSV</button>
+      </div>
+      <span id="h-count" style="font-size:12px;color:var(--text3);"></span>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden;">
+      <div class="tbl-wrap" id="h-table"></div>
+    </div>
+  </div>
+
+  <!-- DEPOSITS -->
+  <div class="section" id="tab-deposits">
+    <div class="card">
+      <h3>Log a PCSO deposit</h3>
+      <div class="form-row">
+        <div class="fg"><label>Date</label><input type="date" id="d-date"></div>
+        <div class="fg"><label>Amount (₱)</label><input type="number" id="d-amt" placeholder="0.00" step="0.01"></div>
+        <div class="fg"><label>Reference / OR No.</label><input type="text" id="d-ref" placeholder="Optional"></div>
+      </div>
+      <div class="form-row">
+        <div class="fg"><label>Bank / Payment Method</label><input type="text" id="d-bank" placeholder="e.g. BDO, GCash, Cash"></div>
+        <div class="fg"><label>Notes</label><input type="text" id="d-notes" placeholder="Optional"></div>
+      </div>
+      <button class="btn-p" onclick="saveDeposit()">Log Deposit</button>
+    </div>
+    <div class="metric-grid">
+      <div class="metric blue"><div class="lbl">Total deposited</div><div class="val" id="dep-tot">₱0</div><div class="sub">all time</div></div>
+      <div class="metric"><div class="lbl">This month</div><div class="val" id="dep-mon">₱0</div></div>
+      <div class="metric"><div class="lbl">No. of deposits</div><div class="val" id="dep-cnt">0</div></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:.6rem;">
+      <button class="btn-export" onclick="exportCSV('deposits')">⬇ Export deposits CSV</button>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden;">
+      <div class="tbl-wrap" id="dep-table"></div>
+    </div>
+  </div>
+
+  <!-- REMITTANCE -->
+  <div class="section" id="tab-remittance">
+    <div class="card">
+      <h3>Select remittance period</h3>
+      <div class="form-row">
+        <div class="fg"><label>From</label><input type="date" id="rem-from"></div>
+        <div class="fg"><label>To</label><input type="date" id="rem-to"></div>
+        <div class="fg" style="justify-content:flex-end;padding-top:20px;"><button class="btn-p" onclick="calcRem()">Calculate Balance</button></div>
+      </div>
+    </div>
+    <div id="rem-result"></div>
+  </div>
+
+  <!-- QUOTA -->
+  <div class="section" id="tab-quota">
+    <div class="card">
+      <h3>Set daily &amp; monthly targets</h3>
+      <div class="form-row">
+        <div class="fg"><label>Daily sales target (₱)</label><input type="number" id="q-daily" placeholder="0" step="100" oninput="saveQuota()"></div>
+        <div class="fg"><label>Daily net target (₱)</label><input type="number" id="q-net" placeholder="0" step="100" oninput="saveQuota()"></div>
+        <div class="fg"><label>Monthly sales target (₱)</label><input type="number" id="q-monthly" placeholder="0" step="1000" oninput="saveQuota()"></div>
+      </div>
+      <p style="font-size:12px;color:var(--text3);margin-top:4px;">Targets save automatically as you type.</p>
+    </div>
+    <div id="quota-result"></div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+var reports = [], deposits = [], quota = {daily:0, monthly:0, net:0}, curPeriod = 'today', sChart = null;
+var RK = 'pcso_lotto_reports_v1', DK = 'pcso_lotto_deposits_v1', QK = 'pcso_lotto_quota_v1';
+
+function loadData() {
+  try { reports = JSON.parse(localStorage.getItem(RK) || '[]'); } catch(e) { reports = []; }
+  try { deposits = JSON.parse(localStorage.getItem(DK) || '[]'); } catch(e) { deposits = []; }
+  try { var q = JSON.parse(localStorage.getItem(QK) || '{}'); quota = {daily:q.daily||0, monthly:q.monthly||0, net:q.net||0}; } catch(e) {}
+}
+function saveData() { localStorage.setItem(RK, JSON.stringify(reports)); localStorage.setItem(DK, JSON.stringify(deposits)); }
+function saveQuotaData() { localStorage.setItem(QK, JSON.stringify(quota)); }
+
+function fmt(n) { return '₱' + Number(n||0).toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function fmtS(n) { n = Number(n||0); if(Math.abs(n)>=1e6) return '₱'+(n/1e6).toFixed(2)+'M'; if(Math.abs(n)>=1000) return '₱'+(n/1000).toFixed(1)+'k'; return fmt(n); }
+function todayStr() { return new Date().toISOString().split('T')[0]; }
+function weekRange() { var d=new Date(), day=d.getDay()||7, m=new Date(d); m.setDate(d.getDate()-day+1); var s=new Date(m); s.setDate(m.getDate()+6); return [m.toISOString().split('T')[0], s.toISOString().split('T')[0]]; }
+function monthRange() { var d=new Date(); return [new Date(d.getFullYear(),d.getMonth(),1).toISOString().split('T')[0], new Date(d.getFullYear(),d.getMonth()+1,0).toISOString().split('T')[0]]; }
+function filterR(p) { var t=todayStr(); if(p==='today') return reports.filter(function(r){return r.date===t;}); if(p==='week'){var rng=weekRange();return reports.filter(function(r){return r.date>=rng[0]&&r.date<=rng[1];});} if(p==='month'){var rng=monthRange();return reports.filter(function(r){return r.date>=rng[0]&&r.date<=rng[1];});} return reports.slice(); }
+function netOf(r) { return (Number(r.sales||0)+Number(r.stl||0))-(Number(r.payout||0)+Number(r.stlp||0))-Number(r.comm||0)-Number(r.other||0); }
+
+function showToast(msg) { var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(function(){t.classList.remove('show');}, 2200); }
+
+function tab(id) {
+  document.querySelectorAll('.section').forEach(function(s){s.classList.remove('active');});
+  document.querySelectorAll('.nav button').forEach(function(b){b.classList.remove('active');});
+  document.getElementById('tab-'+id).classList.add('active');
+  var order = ['log','dashboard','history','deposits','remittance','quota'];
+  var idx = order.indexOf(id);
+  if(idx>=0) document.querySelectorAll('.nav button')[idx].classList.add('active');
+  if(id==='dashboard') renderDash();
+  if(id==='history') loadHistory();
+  if(id==='deposits') renderDeposits();
+  if(id==='quota') renderQuota();
+  if(id==='log') renderTodaySummary();
+}
+
+function period(p, el) {
+  curPeriod = p;
+  document.querySelectorAll('.ptab').forEach(function(b){b.classList.remove('active');});
+  el.classList.add('active');
+  renderDash();
+}
+
+function preview() {
+  var n = (Number(document.getElementById('r-sales').value||0) + Number(document.getElementById('r-stl').value||0))
+        - (Number(document.getElementById('r-payout').value||0) + Number(document.getElementById('r-stlp').value||0))
+        - Number(document.getElementById('r-comm').value||0) - Number(document.getElementById('r-other').value||0);
+  var el = document.getElementById('prev-net');
+  el.textContent = fmt(n);
+  el.style.color = n >= 0 ? 'var(--text)' : 'var(--red)';
+}
+
+function saveReport() {
+  var date = document.getElementById('r-date').value;
+  var sales = Number(document.getElementById('r-sales').value||0);
+  if(!date) return showToast('Please select a date.');
+  if(!sales) return showToast('Gross sales cannot be zero.');
+  var rec = {
+    date: date, sales: sales,
+    payout: Number(document.getElementById('r-payout').value||0),
+    stl: Number(document.getElementById('r-stl').value||0),
+    stlp: Number(document.getElementById('r-stlp').value||0),
+    comm: Number(document.getElementById('r-comm').value||0),
+    other: Number(document.getElementById('r-other').value||0),
+    notes: document.getElementById('r-notes').value,
+    id: Date.now()
+  };
+  var ei = reports.findIndex(function(r){return r.date===date;});
+  if(ei >= 0) { rec.id = reports[ei].id; reports[ei] = rec; showToast('Report updated!'); }
+  else { reports.push(rec); reports.sort(function(a,b){return b.date.localeCompare(a.date);}); showToast('Report saved!'); }
+  saveData();
+  ['r-sales','r-payout','r-stl','r-stlp','r-comm','r-other','r-notes'].forEach(function(id){document.getElementById(id).value='';});
+  document.getElementById('r-date').value = todayStr();
+  preview();
+  renderTodaySummary();
+}
+
+function renderTodaySummary() {
+  var t = todayStr();
+  var r = reports.find(function(x){return x.date===t;});
+  var el = document.getElementById('today-summary');
+  if(!r) { el.innerHTML = '<div style="text-align:center;padding:1.5rem;color:var(--text3);font-size:13px;">No report logged for today yet.</div>'; return; }
+  var n = netOf(r);
+  el.innerHTML = '<div class="card"><h3>Today\'s report — '+r.date+'</h3>'
+    +'<div class="metric-grid">'
+    +'<div class="metric"><div class="lbl">Gross sales</div><div class="val">'+fmtS(Number(r.sales||0)+Number(r.stl||0))+'</div></div>'
+    +'<div class="metric red"><div class="lbl">Total payout</div><div class="val">'+fmtS(Number(r.payout||0)+Number(r.stlp||0))+'</div></div>'
+    +'<div class="metric"><div class="lbl">Commission</div><div class="val">'+fmtS(r.comm)+'</div></div>'
+    +'<div class="metric '+(n>=0?'green':'red')+'"><div class="lbl">Net sales</div><div class="val">'+fmtS(n)+'</div></div>'
+    +'</div></div>';
+}
+
+function renderDash() {
+  var rs = filterR(curPeriod);
+  var gS=rs.reduce(function(s,r){return s+Number(r.sales||0)+Number(r.stl||0);},0);
+  var gP=rs.reduce(function(s,r){return s+Number(r.payout||0)+Number(r.stlp||0);},0);
+  var gC=rs.reduce(function(s,r){return s+Number(r.comm||0);},0);
+  var gO=rs.reduce(function(s,r){return s+Number(r.other||0);},0);
+  var nS=gS-gP-gC-gO;
+  document.getElementById('d-metrics').innerHTML =
+    '<div class="metric"><div class="lbl">Gross sales</div><div class="val">'+fmtS(gS)+'</div><div class="sub">'+rs.length+' day(s)</div></div>'
+   +'<div class="metric red"><div class="lbl">Total payout</div><div class="val">'+fmtS(gP)+'</div><div class="sub">'+(gS?(gP/gS*100).toFixed(1):0)+'% of sales</div></div>'
+   +'<div class="metric"><div class="lbl">Commission</div><div class="val">'+fmtS(gC)+'</div></div>'
+   +'<div class="metric '+(nS>=0?'green':'red')+'"><div class="lbl">Net sales</div><div class="val">'+fmtS(nS)+'</div><div class="sub">after deductions</div></div>';
+  var lS=rs.reduce(function(s,r){return s+Number(r.sales||0);},0);
+  var stS=rs.reduce(function(s,r){return s+Number(r.stl||0);},0);
+  var lP=rs.reduce(function(s,r){return s+Number(r.payout||0);},0);
+  var stP=rs.reduce(function(s,r){return s+Number(r.stlp||0);},0);
+  document.getElementById('d-breakdown').innerHTML =
+    '<div class="srow"><span class="sl">Lotto sales</span><span>'+fmt(lS)+'</span></div>'
+   +'<div class="srow"><span class="sl">Lotto payout</span><span class="neg">'+fmt(lP)+'</span></div>'
+   +'<div class="srow"><span class="sl">STL sales</span><span>'+fmt(stS)+'</span></div>'
+   +'<div class="srow"><span class="sl">STL payout</span><span class="neg">'+fmt(stP)+'</span></div>'
+   +'<div class="srow"><span class="sl">Commission</span><span class="neg">'+fmt(gC)+'</span></div>'
+   +'<div class="srow"><span class="sl">Other deductions</span><span class="neg">'+fmt(gO)+'</span></div>'
+   +'<div class="srow" style="font-weight:600"><span style="color:var(--text)">Net sales</span><span class="'+(nS>=0?'pos':'neg')+'">'+fmt(nS)+'</span></div>';
+  var rd = deposits.slice(0,5);
+  document.getElementById('d-deps').innerHTML = rd.length
+    ? rd.map(function(d){return '<div class="srow"><span class="sl">'+d.date+(d.bank?' · '+d.bank:'')+'</span><span class="pos">'+fmt(d.amount)+'</span></div>';}).join('')
+      + '<div style="margin-top:8px"><button class="btn-s" onclick="tab(\'deposits\')">View all →</button></div>'
+    : '<div class="empty">No deposits logged yet</div>';
+  renderChart();
+}
+
+function renderChart() {
+  var last14 = [];
+  for(var i=13;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);last14.push(d.toISOString().split('T')[0]);}
+  var labels = last14.map(function(d){var p=d.split('-');return p[1]+'/'+p[2];});
+  var data = last14.map(function(d){var r=reports.find(function(x){return x.date===d;});return r?netOf(r):null;});
+  if(sChart){sChart.destroy();sChart=null;}
+  var ctx = document.getElementById('salesChart').getContext('2d');
+  sChart = new Chart(ctx, {
+    type:'bar',
+    data:{labels:labels,datasets:[{label:'Net Sales',data:data,backgroundColor:data.map(function(v){return v===null?'rgba(0,0,0,0)':v>=0?'#1D9E75':'#D85A30';}),borderRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return fmt(c.raw);}}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:10},color:'#888'}},y:{grid:{color:'rgba(128,128,128,.1)'},ticks:{font:{size:10},color:'#888',callback:function(v){return fmtS(v);}}}}}
+  });
+}
+
+function loadHistory() {
+  var f = document.getElementById('h-filter').value;
+  var rs = reports.slice();
+  if(f) rs = rs.filter(function(r){return r.date.startsWith(f);});
+  document.getElementById('h-count').textContent = rs.length + ' record(s)';
+  if(!rs.length){document.getElementById('h-table').innerHTML='<div class="empty">No records found.</div>';return;}
+  document.getElementById('h-table').innerHTML =
+    '<table><thead><tr><th>Date</th><th>Gross</th><th>Payout</th><th>STL</th><th>STL Pay</th><th>Commission</th><th>Net</th><th>Notes</th><th></th></tr></thead><tbody>'
+    + rs.map(function(r){var n=netOf(r);return '<tr><td>'+r.date+'</td><td>'+fmt(r.sales)+'</td><td class="neg">'+fmt(r.payout)+'</td><td>'+fmt(r.stl)+'</td><td class="neg">'+fmt(r.stlp)+'</td><td class="neg">'+fmt(r.comm)+'</td><td class="'+(n>=0?'pos':'neg')+'">'+fmt(n)+'</td><td style="font-size:12px;color:var(--text3)">'+( r.notes||'')+'</td><td><button class="btn-s btn-d" onclick="delReport('+r.id+')">Del</button></td></tr>';}).join('')
+    + '</tbody></table>';
+}
+
+function delReport(id){if(!confirm('Delete this report? This cannot be undone.'))return;reports=reports.filter(function(r){return r.id!==id;});saveData();loadHistory();showToast('Report deleted.');}
+
+function saveDeposit() {
+  var date=document.getElementById('d-date').value, amount=Number(document.getElementById('d-amt').value||0);
+  if(!date||!amount)return showToast('Date and amount are required.');
+  deposits.push({date:date,amount:amount,ref:document.getElementById('d-ref').value,bank:document.getElementById('d-bank').value,notes:document.getElementById('d-notes').value,id:Date.now()});
+  deposits.sort(function(a,b){return b.date.localeCompare(a.date);});
+  saveData(); showToast('Deposit logged!');
+  ['d-amt','d-ref','d-bank','d-notes'].forEach(function(id){document.getElementById(id).value='';});
+  document.getElementById('d-date').value = todayStr();
+  renderDeposits();
+}
+
+function renderDeposits() {
+  var tot=deposits.reduce(function(s,d){return s+Number(d.amount||0);},0);
+  var rng=monthRange(), mt=deposits.filter(function(d){return d.date>=rng[0]&&d.date<=rng[1];}).reduce(function(s,d){return s+Number(d.amount||0);},0);
+  document.getElementById('dep-tot').textContent=fmtS(tot);
+  document.getElementById('dep-mon').textContent=fmtS(mt);
+  document.getElementById('dep-cnt').textContent=deposits.length;
+  if(!deposits.length){document.getElementById('dep-table').innerHTML='<div class="empty">No deposits logged yet.</div>';return;}
+  document.getElementById('dep-table').innerHTML =
+    '<table><thead><tr><th>Date</th><th>Amount</th><th>Bank / Method</th><th>Reference</th><th>Notes</th><th></th></tr></thead><tbody>'
+    + deposits.map(function(d){return '<tr><td>'+d.date+'</td><td class="pos">'+fmt(d.amount)+'</td><td>'+(d.bank||'—')+'</td><td style="font-size:12px">'+(d.ref||'—')+'</td><td style="font-size:12px;color:var(--text3)">'+(d.notes||'')+'</td><td><button class="btn-s btn-d" onclick="delDep('+d.id+')">Del</button></td></tr>';}).join('')
+    + '</tbody></table>';
+}
+
+function delDep(id){if(!confirm('Delete this deposit?'))return;deposits=deposits.filter(function(d){return d.id!==id;});saveData();renderDeposits();showToast('Deposit deleted.');}
+
+function calcRem() {
+  var from=document.getElementById('rem-from').value, to=document.getElementById('rem-to').value;
+  if(!from||!to)return showToast('Please select a date range.');
+  var rs=reports.filter(function(r){return r.date>=from&&r.date<=to;});
+  var ds=deposits.filter(function(d){return d.date>=from&&d.date<=to;});
+  var gS=rs.reduce(function(s,r){return s+Number(r.sales||0)+Number(r.stl||0);},0);
+  var gP=rs.reduce(function(s,r){return s+Number(r.payout||0)+Number(r.stlp||0);},0);
+  var gC=rs.reduce(function(s,r){return s+Number(r.comm||0);},0);
+  var gO=rs.reduce(function(s,r){return s+Number(r.other||0);},0);
+  var nS=gS-gP-gC-gO;
+  var totDep=ds.reduce(function(s,d){return s+Number(d.amount||0);},0);
+  var bal=nS-totDep;
+  var pct=nS?Math.min(totDep/nS*100,100):0;
+  var badgeCls=bal<=0?'badge-green':bal<nS*.2?'badge-amber':'badge-red';
+  var badgeTxt=bal<=0?'Fully remitted':bal<nS*.2?'Mostly remitted':'Balance due';
+  var fillColor=bal<=0?'#1D9E75':bal<nS*.2?'#BA7517':'#D85A30';
+  document.getElementById('rem-result').innerHTML =
+    '<div class="metric-grid">'
+    +'<div class="metric"><div class="lbl">Net collectible</div><div class="val">'+fmtS(nS)+'</div><div class="sub">'+rs.length+' days</div></div>'
+    +'<div class="metric blue"><div class="lbl">Total deposited</div><div class="val">'+fmtS(totDep)+'</div><div class="sub">'+ds.length+' deposits</div></div>'
+    +'<div class="metric '+(bal>0?'amber':'green')+'"><div class="lbl">'+(bal>0?'Remaining':'Overpaid')+'</div><div class="val">'+fmtS(Math.abs(bal))+'</div><div class="sub">'+(bal>0?'still to deposit':bal<0?'credit':'exact')+'</div></div>'
+    +'</div>'
+    +'<div class="card">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-size:14px;font-weight:600;">Remittance progress</span><span class="badge '+badgeCls+'">'+badgeTxt+'</span></div>'
+    +'<div class="progress-bg"><div class="progress-fill" style="width:'+pct.toFixed(1)+'%;background:'+fillColor+'"></div></div>'
+    +'<div class="progress-meta"><span>'+pct.toFixed(1)+'% deposited</span><span>'+fmt(totDep)+' / '+fmt(nS)+'</span></div>'
+    +'<hr class="divider">'
+    +'<div class="srow"><span class="sl">Gross sales</span><span>'+fmt(gS)+'</span></div>'
+    +'<div class="srow"><span class="sl">Total payout</span><span class="neg">'+fmt(gP)+'</span></div>'
+    +'<div class="srow"><span class="sl">Commission</span><span class="neg">'+fmt(gC)+'</span></div>'
+    +'<div class="srow"><span class="sl">Other deductions</span><span class="neg">'+fmt(gO)+'</span></div>'
+    +'<div class="srow" style="font-weight:600"><span style="color:var(--text)">Net collectible</span><span>'+fmt(nS)+'</span></div>'
+    +'<div class="srow"><span class="sl">Total deposited to PCSO</span><span class="pos">'+fmt(totDep)+'</span></div>'
+    +'<div class="srow" style="font-weight:600"><span style="color:var(--text)">'+(bal>0?'Still to deposit':'Overpaid / credit')+'</span><span class="'+(bal>0?'neg':'pos')+'">'+fmt(Math.abs(bal))+'</span></div>'
+    +'</div>';
+}
+
+function renderQuota() {
+  document.getElementById('q-daily').value = quota.daily||'';
+  document.getElementById('q-monthly').value = quota.monthly||'';
+  document.getElementById('q-net').value = quota.net||'';
+  var t=todayStr(), tr=reports.find(function(r){return r.date===t;});
+  var todaySales=tr?(Number(tr.sales||0)+Number(tr.stl||0)):0;
+  var todayNet=tr?netOf(tr):0;
+  var rng=monthRange(), mRs=reports.filter(function(r){return r.date>=rng[0]&&r.date<=rng[1];});
+  var monSales=mRs.reduce(function(s,r){return s+Number(r.sales||0)+Number(r.stl||0);},0);
+  var d=new Date(), daysInMon=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(), daysPassed=d.getDate();
+  var projSales=daysPassed?(monSales/daysPassed*daysInMon):0;
+
+  function bar(val,target,color,label){
+    if(!target) return '<div style="font-size:12px;color:var(--text3);padding:6px 0">No target set — enter a target above.</div>';
+    var pct=Math.min(val/target*100,100), over=val>=target;
+    return '<div style="font-size:12px;color:var(--text2);margin-bottom:5px;">'+label+'</div>'
+      +'<div class="progress-bg"><div class="progress-fill" style="width:'+pct.toFixed(1)+'%;background:'+(over?'#1D9E75':color)+'"></div></div>'
+      +'<div class="progress-meta"><span>'+pct.toFixed(1)+'%'+(over?' — Target met!':'')+'</span><span>'+fmt(val)+' / '+fmt(target)+'</span></div>';
+  }
+
+  document.getElementById('quota-result').innerHTML =
+    '<div class="metric-grid">'
+    +'<div class="metric '+(quota.daily&&todaySales>=quota.daily?'green':quota.daily?'amber':'')+'"><div class="lbl">Today\'s sales</div><div class="val">'+fmtS(todaySales)+'</div><div class="sub">'+(quota.daily?'target '+fmtS(quota.daily):'no target')+'</div></div>'
+    +'<div class="metric '+(quota.net&&todayNet>=quota.net?'green':quota.net?'amber':'')+'"><div class="lbl">Today\'s net</div><div class="val">'+fmtS(todayNet)+'</div><div class="sub">'+(quota.net?'target '+fmtS(quota.net):'no target')+'</div></div>'
+    +'<div class="metric '+(quota.monthly&&monSales>=quota.monthly?'green':quota.monthly?'blue':'')+'"><div class="lbl">Month-to-date</div><div class="val">'+fmtS(monSales)+'</div><div class="sub">'+mRs.length+' days logged</div></div>'
+    +'</div>'
+    +'<div class="card">'
+    +'<div style="font-size:14px;font-weight:600;margin-bottom:14px;">Progress vs targets</div>'
+    +'<div style="margin-bottom:14px;">'+bar(todaySales,quota.daily,'#378ADD','Daily sales vs target')+'</div>'
+    +'<div style="margin-bottom:14px;">'+bar(todayNet,quota.net,'#7F77DD','Daily net vs target')+'</div>'
+    +'<div style="margin-bottom:4px;">'+bar(monSales,quota.monthly,'#185FA5','Monthly sales vs target')+'</div>'
+    +(quota.monthly?'<div style="margin-top:10px;font-size:12px;color:var(--text2);">Projected month-end (based on daily avg): <strong style="color:var(--text)">'+fmt(projSales)+'</strong> — <span class="'+(projSales>=quota.monthly?'pos':'neg')+'">'+(projSales>=quota.monthly?'On track':'Short by '+fmt(quota.monthly-projSales))+'</span></div>':'')
+    +'</div>';
+}
+
+function saveQuota() {
+  quota.daily = Number(document.getElementById('q-daily').value||0);
+  quota.monthly = Number(document.getElementById('q-monthly').value||0);
+  quota.net = Number(document.getElementById('q-net').value||0);
+  saveQuotaData();
+  renderQuota();
+}
+
+function exportCSV(type) {
+  var rows, filename;
+  if(type==='reports') {
+    rows = [['Date','Gross Sales','Payout','STL Sales','STL Payout','Commission','Other Deductions','Net Sales','Notes']];
+    reports.forEach(function(r){ rows.push([r.date,r.sales,r.payout,r.stl,r.stlp,r.comm,r.other,netOf(r).toFixed(2),r.notes||'']); });
+    filename = 'lotto_reports_'+todayStr()+'.csv';
+  } else {
+    rows = [['Date','Amount','Bank/Method','Reference','Notes']];
+    deposits.forEach(function(d){ rows.push([d.date,d.amount,d.bank||'',d.ref||'',d.notes||'']); });
+    filename = 'lotto_deposits_'+todayStr()+'.csv';
+  }
+  var csv = rows.map(function(r){return r.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+  var blob = new Blob([csv], {type:'text/csv'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  showToast('CSV exported!');
+}
+
+// Init
+loadData();
+document.getElementById('r-date').value = todayStr();
+document.getElementById('d-date').value = todayStr();
+var rng = monthRange();
+document.getElementById('rem-from').value = rng[0];
+document.getElementById('rem-to').value = todayStr();
+renderTodaySummary();
+</script>
+</body>
+</html>
